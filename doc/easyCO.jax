@@ -1,127 +1,170 @@
-*easyCO.txt*	日本語ヘルプ
+*easyCO.txt*  日本語ヘルプ
 
-Version :
-Author  :
-License : MIT license  {{{
-    Permission is hereby granted, free of charge, to any person obtaining
-    a copy of this software and associated documentation files (the
-    "Software"), to deal in the Software without restriction, including
-    without limitation the rights to use, copy, modify, merge, publish,
-    distribute, sublicense, and/or sell copies of the Software, and to
-    permit persons to whom the Software is furnished to do so, subject to
-    the following conditions:
-    The above copyright notice and this permission notice shall be included
-    in all copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-}}}
+Version: 0.2.0
+Author: pacificbelt30
+License: MIT license
 
 ==============================================================================
-目次						*easyCO-contents*
+目次                                                *easyCO-contents*
 
-概要				|easyCO-introduction|
-使い方				|easyCO-usage|
-インターフェイス		|easyCO-interface|
-  変数				  |easyCO-variables|
-  コマンド			  |easyCO-commands|
-  キーマッピング		  |easyCO-key-mappings|
-  関数				  |easyCO-functions|
-TODO				|easyCO-todo|
-更新履歴			|easyCO-changelog|
-
+概要                                                |easyCO-introduction|
+使い方                                              |easyCO-usage|
+インターフェイス                                    |easyCO-interface|
+  変数                                              |easyCO-variables|
+  コマンド                                          |easyCO-commands|
+  キーマッピング                                    |easyCO-key-mappings|
+  関数                                              |easyCO-functions|
+TODO                                                |easyCO-todo|
+更新履歴                                            |easyCO-changelog|
 
 ==============================================================================
-概要						*easyCO-introduction*
+概要                                                *easyCO-introduction*
 
-*easyCO* はかんたんにコメントアウトができる機能を提供するプラグインです．
+easyCO はかんたんにコメントアウトができる機能を提供する Vim プラグインです。
+従来の <Space>f / <Space>F / <Space><Space>f / <Space><Space>F は維持しつつ、
+Vim 標準の 'commentstring'、範囲トグル、ブロックコメント、gc 系マッピング、
+<Plug> マッピング、設定項目を追加しています。
+
+context_filetype.vim がインストールされている場合は従来どおり現在位置の filetype
+判定に利用します。ただし、現在は 'commentstring' を優先するため、filetype plugin、
+ユーザーの setlocal commentstring、Neovim の Treesitter/context-commentstring 連携を
+使った方が多くの filetype に自然に対応できます。
 
 最新版:
 https://github.com/pacificbelt30/easyCO.vim
 
+==============================================================================
+使い方                                              *easyCO-usage*
+
+従来の操作:
+  <Space>f              現在行または選択範囲のコメントをトグルする
+  <Space>F              現在行または選択範囲のコメントを外す
+  <Space><Space>f{motion}  motion 範囲をコメントアウトする
+  <Space><Space>F{motion}  motion 範囲のコメントを外す
+
+追加された操作:
+  gcc                   現在行をトグルする。3gcc のような count に対応する
+  gc{motion}            motion 範囲をトグルする。例: gcip
+  Visual gc             選択範囲をトグルする
+  gbc                   現在行をブロックコメントでトグルする
+  gb{motion}            motion 範囲をブロックコメントでトグルする
+  Visual gb             選択範囲をブロックコメントでトグルする
+
+範囲トグルでは、対象範囲の有効な行がすべてコメント済みならコメントを外し、
+未コメント行が含まれる場合は範囲をコメントアウトします。
 
 ==============================================================================
-使い方						*easyCO-usage*
-	基本的にはコメントアウトをしたい行で<Space>fを押すだけでその行をコメントアウトすることができる．
-	同様にすでにコメントアウトされているものを外したい場合にもその行にカーソルを合わせ<Space>fを押す．
-	ヴィジュアルモードでの選択にも対応していてコメントアウトしたい行をヴィジュアルモードで選択し，<Space>fを押すと複数行がコメントアウトされる．
-	逆にヴィジュアルモードの選択範囲でコメントアウトを外したい場合は選択後<Space>Fを押す．
+インターフェイス                                    *easyCO-interface*
 
-	新しい機能としてオペレータとしてコメントアウトを実行することができるようになった．オペレータ実行のキーマッピングは<Space><Space>fに割り当てられているため，
-	<Space><Space>fのあとにi{などテキストオブジェクトを指定することでその範囲に対してコメントアウトを実行できる．
+------------------------------------------------------------------------------
+変数                                                *easyCO-variables*
 
+g:easyCO_use_commentstring                          *g:easyCO_use_commentstring*
+  既定値: 1
+  'commentstring' に %s が含まれる場合、それを優先してコメント形式を決定します。
+
+g:easyCO_comment_blank_lines                        *g:easyCO_comment_blank_lines*
+  既定値: 1
+  範囲コメント時に空行もコメント対象にします。
+
+g:easyCO_default_mapping                            *g:easyCO_default_mapping*
+  既定値: 1
+  従来の <Space> 系マッピングを定義します。0 にすると <Plug> のみ定義します。
+
+g:easyCO_enable_gc_mapping                          *g:easyCO_enable_gc_mapping*
+  既定値: 1
+  gcc/gc/gbc/gb の追加マッピングを定義します。
+
+g:easyCO_prefer_block                               *g:easyCO_prefer_block*
+  既定値: 0
+  1 にすると :SCO や <Space>f が可能な場合にブロックコメントを優先します。
+
+g:COList                                            *g:COList*
+  'commentstring' が使えない場合のフォールバック定義です。従来の coMozi 系キーに
+  加えて、commentstring と block キーを使えます。
+>
+  let g:COList += [
+  \ {'filetype': ['myft'], 'extention': ['my'],
+  \  'commentstring': '// %s', 'block': ['/* ', ' */']}
+  \]
+<
+
+各 g:easyCO_* 変数は b:easyCO_* で buffer-local に上書きできます。
+
+------------------------------------------------------------------------------
+コマンド                                            *easyCO-commands*
+
+:CommentOut                                         *:CommentOut*
+:EasyCOComment                                      *:EasyCOComment*
+  指定範囲を行コメントでコメントアウトします。
+
+:UnCommentOut                                       *:UnCommentOut*
+:EasyCOUncomment                                    *:EasyCOUncomment*
+  指定範囲の行コメントを外します。
+
+:SCO                                                *:SCO*
+:EasyCOToggle                                       *:EasyCOToggle*
+  指定範囲をトグルします。
+
+:EasyCOBlockToggle                                  *:EasyCOBlockToggle*
+  指定範囲をブロックコメントでトグルします。ブロックコメントが不明な場合は
+  行コメントへフォールバックします。
+
+------------------------------------------------------------------------------
+キーマッピング                                      *easyCO-key-mappings*
+
+<Plug>(easyCO-toggle)
+<Plug>(easyCO-comment)
+<Plug>(easyCO-uncomment)
+<Plug>(easyCO-block-toggle)
+<Plug>(easyCO-operator)
+<Plug>(easyCO-block-operator)
+
+既定では従来の <Space> 系マッピングと gc/gb 系マッピングが定義されます。
+独自マッピングを使いたい場合は次のように設定できます。
+>
+  let g:easyCO_default_mapping = 0
+  let g:easyCO_enable_gc_mapping = 0
+  nmap <Leader>/ <Plug>(easyCO-toggle)
+  xmap <Leader>/ <Plug>(easyCO-toggle)
+<
+
+------------------------------------------------------------------------------
+関数                                                *easyCO-functions*
+
+easyCO#CommentRange({first}, {last}, [{mode}])
+  指定範囲をコメントアウトします。mode は line または block です。
+
+easyCO#UncommentRange({first}, {last}, [{mode}])
+  指定範囲のコメントを外します。
+
+easyCO#ToggleRange({first}, {last}, [{mode}])
+  指定範囲をトグルします。
+
+easyCO#CommentDefinition([{mode}])
+  現在バッファのコメント定義を返します。
+
+従来互換関数として easyCO#Com(), easyCO#Ucom(), easyCO#SwitchCom(),
+easyCO#GetComMozi(), easyCO#GetComMoziNE(), easyCO#GetRegComMozi(),
+easyCO#IsCommentOut(), easyCO#OPCom(), easyCO#OPUCom() も残しています。
 
 ==============================================================================
-インターフェイス				*easyCO-interface*
+TODO                                                *easyCO-todo*
 
-------------------------------------------------------------------------------
-変数						*easyCO-variables*
-
-g:COList					*g:COList*
-	既定値: = [  {"coMozi":"\\/\\/","coRegMozi":"\\/\\/","coMoziNE":"\/\/","extention":["c","cpp","h","cxx","hpp","java","cs","php","js"],"filetype":["c","cpp","h","cxx","hpp","java","cs","php","javascript"]},  {"coMozi":"#","coRegMozi":"#","coMoziNE":"#","extention":["py","rb","sh"],"filetype":["python","ruby","sh"]},  {"coMozi":"%","coRegMozi":"%","coMoziNE":"%","extention":["tex","sty","m"],"filetype":["tex"]},  {"coMozi":"\"","coRegMozi":"\"","coMoziNE":"\"","extention":["vim"],"filetype":["vim"]}]
-
-
-g:context_filetype#get_filetype		*g:context_filetype#get_filetype*
-
-
-------------------------------------------------------------------------------
-コマンド					*easyCO-commands*
-
-:CommentOut [{}]				*:CommentOut*
-	コメントアウトを実行するコマンド(現在不使用)(reference: easyCO#Com)
-
-:UnCommentOut					*:UnCommentOut*
-	コメントアウトを外すコマンド(reference: easyCO#Ucom)
-
-:SCO						*:SCO*
-	その行のコメントの状態によってコメントアウトを行ったり，コメントアウトを外したりするコマンド(reference: easyCO#SwitchCom)
-
-------------------------------------------------------------------------------
-キーマッピング					*easyCO-key-mappings*
-
-------------------------------------------------------------------------------
-関数						*easyCO-functions*
-
-easyCO#Com({...})				*easyCO#Com()*
-	指定行をコメントアウトする関数
-
-easyCO#GetComMozi()				*easyCO#GetComMozi()*
-	コメントアウトに使う文字を取得する関数
-
-easyCO#GetComMoziNE()				*easyCO#GetComMoziNE()*
-	コメントアウトを外すために使う正規表現を取得する関数
-
-easyCO#GetRegComMozi()				*easyCO#GetRegComMozi()*
-	正規表現でのコメントアウト文字を取得する関数
-
-easyCO#IsCommentOut()				*easyCO#IsCommentOut()*
-	現在の行がコメントアウトされているかを判定する関数
-
-easyCO#OPCom({...})				*easyCO#OPCom()*
-	オペレータとしてのコメントアウト関数
-
-easyCO#OPUCom({...})				*easyCO#OPUCom()*
-	オペレータとしてのコメントアウトを外すための関数
-
-easyCO#SwitchCom()				*easyCO#SwitchCom()*
-	行の状態によってコメントアウトとコメントアウト外しを交互に実行する関数
-
-easyCO#Ucom({...})				*easyCO#Ucom()*
-	指定行のコメントを外す関数
+* より多くの filetype に対するテストケースの追加
+* Visual repeat プラグインとの連携
+* Treesitter 連携がある Neovim 環境での動作確認
 
 ==============================================================================
-TODO						*easyCO-todo*
+更新履歴                                            *easyCO-changelog*
 
-
-
-==============================================================================
-更新履歴					*easyCO-changelog*
-
+0.2.0
+  * 'commentstring' 優先のコメント定義を追加
+  * ブロックコメントトグルを追加
+  * gc/gb 系マッピングを追加
+  * <Plug> マッピングと default mapping 無効化設定を追加
+  * 範囲トグル、空行、タブインデント処理を改善
+  * コマンド別名と設定項目を追加
 
 ==============================================================================
 vim:tw=78:ts=8:ft=help:norl:noet:fen:
